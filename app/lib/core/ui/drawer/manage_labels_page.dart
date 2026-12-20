@@ -51,70 +51,73 @@ class _ManageLabelsPageState extends ConsumerState<ManageLabelsPage> {
 
     final updated = await showDialog<bool>(
       context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setDialogState) => AlertDialog(
-          backgroundColor: AppColors.surface,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
-          ),
-          title: const Text('Edit Label'),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              TextField(
-                controller: editController,
-                autofocus: true,
-                decoration: const InputDecoration(
-                  labelText: 'Label Name',
-                  border: OutlineInputBorder(),
+      builder: (ctx) => SafeArea(
+        child: StatefulBuilder(
+          builder: (ctx, setDialogState) => AlertDialog(
+            scrollable: true,
+            backgroundColor: AppColors.surface,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(16),
+            ),
+            title: const Text('Edit Label'),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                TextField(
+                  controller: editController,
+                  autofocus: true,
+                  decoration: const InputDecoration(
+                    labelText: 'Label Name',
+                    border: OutlineInputBorder(),
+                  ),
+                ),
+                const SizedBox(height: 14),
+                const Text(
+                  'Color',
+                  style: TextStyle(color: AppColors.muted, fontSize: 12),
+                ),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 10,
+                  runSpacing: 10,
+                  children: labelColorPalette.map((c) {
+                    final isSel = color == c.toARGB32();
+                    return InkWell(
+                      onTap: () => setDialogState(() => color = c.toARGB32()),
+                      child: Container(
+                        width: 28,
+                        height: 28,
+                        decoration: BoxDecoration(
+                          color: c,
+                          shape: BoxShape.circle,
+                          border: isSel
+                              ? Border.all(color: AppColors.white, width: 2)
+                              : null,
+                        ),
+                      ),
+                    );
+                  }).toList(),
+                ),
+              ],
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(ctx).pop(false),
+                child: const Text(
+                  'Cancel',
+                  style: TextStyle(color: AppColors.white),
                 ),
               ),
-              const SizedBox(height: 14),
-              const Text(
-                'Color',
-                style: TextStyle(color: AppColors.muted, fontSize: 12),
-              ),
-              const SizedBox(height: 8),
-              Wrap(
-                spacing: 10,
-                runSpacing: 10,
-                children: labelColorPalette.map((c) {
-                  final isSel = color == c.toARGB32();
-                  return InkWell(
-                    onTap: () => setDialogState(() => color = c.toARGB32()),
-                    child: Container(
-                      width: 28,
-                      height: 28,
-                      decoration: BoxDecoration(
-                        color: c,
-                        shape: BoxShape.circle,
-                        border: isSel
-                            ? Border.all(color: AppColors.white, width: 2)
-                            : null,
-                      ),
-                    ),
-                  );
-                }).toList(),
+              TextButton(
+                onPressed: () => Navigator.of(ctx).pop(true),
+                child: const Text(
+                  'Save',
+                  style: TextStyle(color: AppColors.accent),
+                ),
               ),
             ],
           ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(ctx).pop(false),
-              child: const Text(
-                'Cancel',
-                style: TextStyle(color: AppColors.white),
-              ),
-            ),
-            TextButton(
-              onPressed: () => Navigator.of(ctx).pop(true),
-              child: const Text(
-                'Save',
-                style: TextStyle(color: AppColors.accent),
-              ),
-            ),
-          ],
         ),
       ),
     );
@@ -131,30 +134,35 @@ class _ManageLabelsPageState extends ConsumerState<ManageLabelsPage> {
   Future<void> _deleteLabel(HabitLabel label) async {
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: AppColors.card,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: const Text('Delete label?'),
-        content: Text(
-          'Habits with "${label.name}" will remain, but will no longer have this label.',
-          style: const TextStyle(color: AppColors.muted),
+      builder: (ctx) => SafeArea(
+        child: AlertDialog(
+          scrollable: true,
+          backgroundColor: AppColors.card,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+          ),
+          title: const Text('Delete label?'),
+          content: Text(
+            'Habits with "${label.name}" will remain, but will no longer have this label.',
+            style: const TextStyle(color: AppColors.muted),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(false),
+              child: const Text(
+                'Cancel',
+                style: TextStyle(color: AppColors.white),
+              ),
+            ),
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(true),
+              child: const Text(
+                'Delete',
+                style: TextStyle(color: AppColors.orange),
+              ),
+            ),
+          ],
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text(
-              'Cancel',
-              style: TextStyle(color: AppColors.white),
-            ),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(true),
-            child: const Text(
-              'Delete',
-              style: TextStyle(color: AppColors.orange),
-            ),
-          ),
-        ],
       ),
     );
     if (confirmed == true) {
@@ -178,171 +186,178 @@ class _ManageLabelsPageState extends ConsumerState<ManageLabelsPage> {
     return Scaffold(
       appBar: AppBar(title: const Text('Manage Labels')),
       body: Container(
+        width: double.infinity,
+        height: double.infinity,
         decoration: const BoxDecoration(gradient: AppColors.backdropGradient),
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(
-            AppConstants.pagePadding,
-            12,
-            AppConstants.pagePadding,
-            28,
-          ),
-          children: [
-            // Create new label card
-            Container(
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: AppColors.surface,
-                borderRadius: BorderRadius.circular(18),
-                border: Border.all(
-                  color: AppColors.border.withValues(alpha: 0.6),
+        child: SafeArea(
+          top: false,
+          bottom: true,
+          child: ListView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: const EdgeInsets.fromLTRB(
+              AppConstants.pagePadding,
+              12,
+              AppConstants.pagePadding,
+              32,
+            ),
+            children: [
+              // Create new label card
+              Container(
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: AppColors.surface,
+                  borderRadius: BorderRadius.circular(18),
+                  border: Border.all(
+                    color: AppColors.border.withValues(alpha: 0.6),
+                  ),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'New Label',
+                      style: TextStyle(
+                        color: AppColors.white,
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: TextField(
+                            controller: _nameController,
+                            textInputAction: TextInputAction.done,
+                            onSubmitted: (_) => _createLabel(),
+                            style: const TextStyle(color: AppColors.white),
+                            decoration: const InputDecoration(
+                              hintText: 'e.g. Fitness, Study',
+                              hintStyle: TextStyle(
+                                color: AppColors.muted,
+                                fontSize: 13,
+                              ),
+                              fillColor: AppColors.card,
+                              contentPadding: EdgeInsets.symmetric(
+                                horizontal: 14,
+                                vertical: 10,
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        IconButton(
+                          tooltip: 'Add Label',
+                          onPressed: _createLabel,
+                          style: IconButton.styleFrom(
+                            backgroundColor: AppColors.accent,
+                            foregroundColor: AppColors.black,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                          ),
+                          icon: const Icon(Icons.add_rounded),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 14),
+                    const Text(
+                      'Color',
+                      style: TextStyle(color: AppColors.muted, fontSize: 12),
+                    ),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 10,
+                      runSpacing: 10,
+                      children: labelColorPalette.map((c) {
+                        final isSel = _selectedColor == c.toARGB32();
+                        return InkWell(
+                          customBorder: const CircleBorder(),
+                          onTap: () {
+                            setState(() => _selectedColor = c.toARGB32());
+                          },
+                          child: Container(
+                            width: 26,
+                            height: 26,
+                            decoration: BoxDecoration(
+                              color: c,
+                              shape: BoxShape.circle,
+                              border: isSel
+                                  ? Border.all(color: AppColors.white, width: 2)
+                                  : null,
+                            ),
+                          ),
+                        );
+                      }).toList(),
+                    ),
+                  ],
                 ),
               ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+              const SizedBox(height: 22),
+
+              // Labels list header
+              Row(
                 children: [
-                  const Text(
-                    'New Label',
-                    style: TextStyle(
-                      color: AppColors.white,
-                      fontSize: 15,
-                      fontWeight: FontWeight.w700,
+                  const Expanded(
+                    child: Text(
+                      'YOUR LABELS',
+                      style: TextStyle(
+                        color: AppColors.white,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 1.4,
+                      ),
                     ),
                   ),
-                  const SizedBox(height: 12),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: TextField(
-                          controller: _nameController,
-                          textInputAction: TextInputAction.done,
-                          onSubmitted: (_) => _createLabel(),
-                          style: const TextStyle(color: AppColors.white),
-                          decoration: const InputDecoration(
-                            hintText: 'e.g. Fitness, Study',
-                            hintStyle: TextStyle(
-                              color: AppColors.muted,
-                              fontSize: 13,
-                            ),
-                            fillColor: AppColors.card,
-                            contentPadding: EdgeInsets.symmetric(
-                              horizontal: 14,
-                              vertical: 10,
-                            ),
-                          ),
-                        ),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 2,
+                    ),
+                    decoration: BoxDecoration(
+                      color: AppColors.accent.withValues(alpha: 0.16),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Text(
+                      '${labels.length}',
+                      style: const TextStyle(
+                        color: AppColors.accent,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
                       ),
-                      const SizedBox(width: 8),
-                      IconButton(
-                        tooltip: 'Add Label',
-                        onPressed: _createLabel,
-                        style: IconButton.styleFrom(
-                          backgroundColor: AppColors.accent,
-                          foregroundColor: AppColors.black,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                        ),
-                        icon: const Icon(Icons.add_rounded),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 14),
-                  const Text(
-                    'Color',
-                    style: TextStyle(color: AppColors.muted, fontSize: 12),
-                  ),
-                  const SizedBox(height: 8),
-                  Wrap(
-                    spacing: 10,
-                    runSpacing: 10,
-                    children: labelColorPalette.map((c) {
-                      final isSel = _selectedColor == c.toARGB32();
-                      return InkWell(
-                        customBorder: const CircleBorder(),
-                        onTap: () {
-                          setState(() => _selectedColor = c.toARGB32());
-                        },
-                        child: Container(
-                          width: 26,
-                          height: 26,
-                          decoration: BoxDecoration(
-                            color: c,
-                            shape: BoxShape.circle,
-                            border: isSel
-                                ? Border.all(color: AppColors.white, width: 2)
-                                : null,
-                          ),
-                        ),
-                      );
-                    }).toList(),
+                    ),
                   ),
                 ],
               ),
-            ),
-            const SizedBox(height: 22),
+              const SizedBox(height: 10),
 
-            // Labels list header
-            Row(
-              children: [
-                const Expanded(
-                  child: Text(
-                    'YOUR LABELS',
-                    style: TextStyle(
-                      color: AppColors.white,
-                      fontSize: 13,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: 1.4,
-                    ),
-                  ),
-                ),
+              if (labels.isEmpty)
                 Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 2,
-                  ),
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(28),
                   decoration: BoxDecoration(
-                    color: AppColors.accent.withValues(alpha: 0.16),
-                    borderRadius: BorderRadius.circular(10),
+                    color: AppColors.card,
+                    borderRadius: BorderRadius.circular(16),
+                    boxShadow: AppColors.raisedShadowSmall,
                   ),
-                  child: Text(
-                    '${labels.length}',
-                    style: const TextStyle(
-                      color: AppColors.accent,
-                      fontSize: 12,
-                      fontWeight: FontWeight.w700,
-                    ),
+                  child: const Text(
+                    'No labels created yet.\nCreate your first label above.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(color: AppColors.muted, fontSize: 13.5),
                   ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 10),
-
-            if (labels.isEmpty)
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(28),
-                decoration: BoxDecoration(
-                  color: AppColors.card,
-                  borderRadius: BorderRadius.circular(16),
-                  boxShadow: AppColors.raisedShadowSmall,
-                ),
-                child: const Text(
-                  'No labels created yet.\nCreate your first label above.',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(color: AppColors.muted, fontSize: 13.5),
-                ),
-              )
-            else
-              for (final label in labels) ...[
-                _LabelRow(
-                  label: label,
-                  assigned: assignedCounts[label.id] ?? 0,
-                  onEdit: () => _editLabel(label),
-                  onDelete: () => _deleteLabel(label),
-                ),
-                const SizedBox(height: 8),
-              ],
-          ],
+                )
+              else
+                for (final label in labels) ...[
+                  _LabelRow(
+                    label: label,
+                    assigned: assignedCounts[label.id] ?? 0,
+                    onEdit: () => _editLabel(label),
+                    onDelete: () => _deleteLabel(label),
+                  ),
+                  const SizedBox(height: 8),
+                ],
+            ],
+          ),
         ),
       ),
     );

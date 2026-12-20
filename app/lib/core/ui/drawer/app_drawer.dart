@@ -120,72 +120,80 @@ class AppDrawer extends ConsumerWidget {
             const _DrawerHeader(),
             const Divider(height: 1),
             const SizedBox(height: 8),
-            ListTile(
-              leading: const Icon(Icons.menu_book_rounded),
-              title: const Text('Guide'),
-              subtitle: const Text(
-                'How to use HabitMe & app details',
-                style: TextStyle(color: AppColors.muted),
+            Expanded(
+              child: ListView(
+                padding: EdgeInsets.zero,
+                children: [
+                  ListTile(
+                    leading: const Icon(Icons.menu_book_rounded),
+                    title: const Text('Guide'),
+                    subtitle: const Text(
+                      'How to use HabitMe & app details',
+                      style: TextStyle(color: AppColors.muted),
+                    ),
+                    onTap: () {
+                      navigator.pop();
+                      navigator.push(
+                        MaterialPageRoute(builder: (_) => const GuidePage()),
+                      );
+                    },
+                  ),
+                  ListTile(
+                    leading: const Icon(Icons.label_outline_rounded),
+                    title: const Text('Manage Labels'),
+                    subtitle: const Text(
+                      'Create and organize your habit labels',
+                      style: TextStyle(color: AppColors.muted),
+                    ),
+                    onTap: openManageLabels,
+                  ),
+                  ListTile(
+                    leading: const Icon(Icons.bug_report_outlined),
+                    title: const Text('Logs'),
+                    subtitle: const Text(
+                      'Live app logs for debugging',
+                      style: TextStyle(color: AppColors.muted),
+                    ),
+                    onTap: () async {
+                      navigator.pop();
+                      await AdsService.instance.showInterstitial();
+                      navigator.push(
+                        MaterialPageRoute(
+                          builder: (_) => const LogViewerPage(),
+                        ),
+                      );
+                    },
+                  ),
+                  ListTile(
+                    leading: const Icon(Icons.file_upload_outlined),
+                    title: const Text('Import'),
+                    subtitle: const Text(
+                      'Restore habits and labels from a SQL backup',
+                      style: TextStyle(color: AppColors.muted),
+                    ),
+                    onTap: importBackup,
+                  ),
+                  ListTile(
+                    leading: const Icon(Icons.file_download_outlined),
+                    title: const Text('Export'),
+                    subtitle: const Text(
+                      'Save habits and labels as a SQL file',
+                      style: TextStyle(color: AppColors.muted),
+                    ),
+                    onTap: exportBackup,
+                  ),
+                  ListTile(
+                    leading: const Icon(Icons.volunteer_activism_outlined),
+                    title: const Text('Support developer'),
+                    subtitle: const Text(
+                      'Watch a short ad to support HabitMe',
+                      style: TextStyle(color: AppColors.muted),
+                    ),
+                    onTap: supportDeveloper,
+                  ),
+                ],
               ),
-              onTap: () {
-                navigator.pop();
-                navigator.push(
-                  MaterialPageRoute(builder: (_) => const GuidePage()),
-                );
-              },
             ),
-            ListTile(
-              leading: const Icon(Icons.label_outline_rounded),
-              title: const Text('Manage Labels'),
-              subtitle: const Text(
-                'Create and organize your habit labels',
-                style: TextStyle(color: AppColors.muted),
-              ),
-              onTap: openManageLabels,
-            ),
-            ListTile(
-              leading: const Icon(Icons.bug_report_outlined),
-              title: const Text('Logs'),
-              subtitle: const Text(
-                'Live app logs for debugging',
-                style: TextStyle(color: AppColors.muted),
-              ),
-              onTap: () async {
-                navigator.pop();
-                await AdsService.instance.showInterstitial();
-                navigator.push(
-                  MaterialPageRoute(builder: (_) => const LogViewerPage()),
-                );
-              },
-            ),
-            ListTile(
-              leading: const Icon(Icons.file_upload_outlined),
-              title: const Text('Import'),
-              subtitle: const Text(
-                'Restore habits and labels from a SQL backup',
-                style: TextStyle(color: AppColors.muted),
-              ),
-              onTap: importBackup,
-            ),
-            ListTile(
-              leading: const Icon(Icons.file_download_outlined),
-              title: const Text('Export'),
-              subtitle: const Text(
-                'Save habits and labels as a SQL file',
-                style: TextStyle(color: AppColors.muted),
-              ),
-              onTap: exportBackup,
-            ),
-            ListTile(
-              leading: const Icon(Icons.volunteer_activism_outlined),
-              title: const Text('Support developer'),
-              subtitle: const Text(
-                'Watch a short ad to support HabitMe',
-                style: TextStyle(color: AppColors.muted),
-              ),
-              onTap: supportDeveloper,
-            ),
-            const Spacer(),
             _MadeByCard(onTap: openWebsite),
           ],
         ),
@@ -260,9 +268,7 @@ class _MadeByCard extends StatelessWidget {
         color: AppColors.black,
         elevation: 4,
         shadowColor: Colors.black,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: onTap,

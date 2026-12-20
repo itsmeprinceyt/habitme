@@ -34,7 +34,9 @@ class _LogViewerPageState extends ConsumerState<LogViewerPage> {
       for (var i = 0; i < scheduledList.length; i++) {
         final item = scheduledList[i];
         final number = (i + 1).toString().padLeft(2, '0');
-        buffer.writeln('$number. ${item.title} - ${AppDateUtils.formatDateTime(item.at)}');
+        buffer.writeln(
+          '$number. ${item.title} - ${AppDateUtils.formatDateTime(item.at)}',
+        );
       }
     }
 
@@ -80,134 +82,135 @@ class _LogViewerPageState extends ConsumerState<LogViewerPage> {
           ),
         ],
       ),
-      body: Column(
-        children: [
-          // 1. Ad Banner
-          const AdBanner(),
+      body: SafeArea(
+        top: false,
+        bottom: true,
+        child: Column(
+          children: [
+            // 1. Ad Banner
+            const AdBanner(),
 
-          // 2. Logs screen to show logs
-          Expanded(
-            flex: 5,
-            child: Container(
-              margin: const EdgeInsets.fromLTRB(12, 8, 12, 4),
-              decoration: BoxDecoration(
-                color: AppColors.surfaceLight,
-                borderRadius: BorderRadius.circular(12),
-                boxShadow: AppColors.raisedShadowSmall,
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 8,
-                    ),
-                    decoration: BoxDecoration(
-                      color: AppColors.card,
-                      borderRadius: const BorderRadius.vertical(
-                        top: Radius.circular(11),
+            // 2. Logs screen to show logs
+            Expanded(
+              flex: 5,
+              child: Container(
+                margin: const EdgeInsets.fromLTRB(12, 8, 12, 4),
+                decoration: BoxDecoration(
+                  color: AppColors.surfaceLight,
+                  borderRadius: BorderRadius.circular(12),
+                  boxShadow: AppColors.raisedShadowSmall,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 8,
+                      ),
+                      decoration: BoxDecoration(
+                        color: AppColors.card,
+                        borderRadius: const BorderRadius.vertical(
+                          top: Radius.circular(11),
+                        ),
+                      ),
+                      child: Row(
+                        children: [
+                          const Icon(
+                            Icons.terminal_rounded,
+                            size: 16,
+                            color: AppColors.muted,
+                          ),
+                          const SizedBox(width: 8),
+                          const Text(
+                            'Live Logs',
+                            style: TextStyle(
+                              color: AppColors.white,
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          const Spacer(),
+                          Text(
+                            '${lines.length} lines',
+                            style: const TextStyle(
+                              color: AppColors.muted,
+                              fontSize: 11,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
-                    child: Row(
-                      children: [
-                        const Icon(
-                          Icons.terminal_rounded,
-                          size: 16,
-                          color: AppColors.muted,
-                        ),
-                        const SizedBox(width: 8),
-                        const Text(
-                          'Live Logs',
-                          style: TextStyle(
-                            color: AppColors.white,
-                            fontSize: 12.5,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                        const Spacer(),
-                        Text(
-                          '${lines.length} lines',
-                          style: const TextStyle(
-                            color: AppColors.muted,
-                            fontSize: 11,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  Expanded(child: _buildLogList(lines)),
-                ],
+                    Expanded(child: _buildLogList(lines)),
+                  ],
+                ),
               ),
             ),
-          ),
 
-          // 3. Ad Banner
-          const AdBanner(),
+            // 3. Ad Banner
+            const AdBanner(),
 
-          // 4. Full Scheduled notification list
-          Expanded(
-            flex: 5,
-            child: Container(
-              margin: const EdgeInsets.fromLTRB(12, 4, 12, 8),
-              decoration: BoxDecoration(
-                color: AppColors.surfaceLight,
-                borderRadius: BorderRadius.circular(12),
-                boxShadow: AppColors.raisedShadowSmall,
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 8,
-                    ),
-                    decoration: BoxDecoration(
-                      color: AppColors.card,
-                      borderRadius: const BorderRadius.vertical(
-                        top: Radius.circular(11),
+            // 4. Full Scheduled notification list
+            Expanded(
+              flex: 5,
+              child: Container(
+                margin: const EdgeInsets.fromLTRB(12, 4, 12, 8),
+                decoration: BoxDecoration(
+                  color: AppColors.surfaceLight,
+                  borderRadius: BorderRadius.circular(12),
+                  boxShadow: AppColors.raisedShadowSmall,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 8,
+                      ),
+                      decoration: BoxDecoration(
+                        color: AppColors.card,
+                        borderRadius: const BorderRadius.vertical(
+                          top: Radius.circular(11),
+                        ),
+                      ),
+                      child: Row(
+                        children: [
+                          const Icon(
+                            Icons.alarm_on_rounded,
+                            size: 16,
+                            color: AppColors.orange,
+                          ),
+                          const SizedBox(width: 8),
+                          const Text(
+                            'Scheduled Notifications',
+                            style: TextStyle(
+                              color: AppColors.white,
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          const Spacer(),
+                          Text(
+                            '${scheduledList.length} queued',
+                            style: const TextStyle(
+                              color: AppColors.muted,
+                              fontSize: 11,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
-                    child: Row(
-                      children: [
-                        const Icon(
-                          Icons.alarm_on_rounded,
-                          size: 16,
-                          color: AppColors.orange,
-                        ),
-                        const SizedBox(width: 8),
-                        const Text(
-                          'Scheduled Notifications',
-                          style: TextStyle(
-                            color: AppColors.white,
-                            fontSize: 12.5,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                        const Spacer(),
-                        Text(
-                          '${scheduledList.length} queued',
-                          style: const TextStyle(
-                            color: AppColors.muted,
-                            fontSize: 11,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  Expanded(child: _buildScheduledList(scheduledList)),
-                ],
+                    Expanded(child: _buildScheduledList(scheduledList)),
+                  ],
+                ),
               ),
             ),
-          ),
 
-          // 5. Ad Banner
-          const SafeArea(
-            top: false,
-            child: AdBanner(),
-          ),
-        ],
+            // 5. Ad Banner
+            const AdBanner(),
+          ],
+        ),
       ),
     );
   }
@@ -254,10 +257,8 @@ class _LogViewerPageState extends ConsumerState<LogViewerPage> {
     return ListView.separated(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       itemCount: list.length,
-      separatorBuilder: (_, _) => Divider(
-        height: 1,
-        color: AppColors.border.withValues(alpha: 0.35),
-      ),
+      separatorBuilder: (_, _) =>
+          Divider(height: 1, color: AppColors.border.withValues(alpha: 0.35)),
       itemBuilder: (context, index) {
         final item = list[index];
         final number = (index + 1).toString().padLeft(2, '0');
