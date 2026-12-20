@@ -7,6 +7,7 @@ import 'package:habit_me/core/utils/expansion_preferences.dart';
 import 'package:habit_me/data/models/habit.dart';
 import 'package:habit_me/data/models/label.dart';
 import 'package:habit_me/data/models/recurrence.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 class HabitTile extends StatefulWidget {
   const HabitTile({
@@ -61,6 +62,24 @@ class _HabitTileState extends State<HabitTile> {
       _isExpanded = !_isExpanded;
     });
     ExpansionPreferences.instance.setBool('tile_${habit.id}', _isExpanded);
+  }
+
+  Future<void> _openLink() async {
+    final link = habit.link;
+    if (link == null) return;
+    var opened = false;
+    try {
+      opened = await launchUrl(
+        Uri.parse(link),
+        mode: LaunchMode.externalApplication,
+      );
+    } catch (_) {
+      opened = false;
+    }
+    if (!opened && mounted) {
+      ScaffoldMessenger.maybeOf(context)
+          ?.showSnackBar(const SnackBar(content: Text('Could not open link')));
+    }
   }
 
   DateTime? get _relevantNextDate {
@@ -379,7 +398,9 @@ class _HabitTileState extends State<HabitTile> {
                         child: Stack(
                           children: [
                             Padding(
-                              padding: const EdgeInsets.only(right: 22),
+                              padding: EdgeInsets.only(
+                                right: habit.link != null ? 58 : 28,
+                              ),
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
@@ -612,19 +633,55 @@ class _HabitTileState extends State<HabitTile> {
                             Positioned(
                               top: 0,
                               right: 0,
-                              child: Tooltip(
-                                message: habit.notify
-                                    ? 'Notifications enabled'
-                                    : 'Notifications disabled',
-                                child: Icon(
-                                  habit.notify
-                                      ? Icons.notifications_active_rounded
-                                      : Icons.notifications_off_outlined,
-                                  size: 17,
-                                  color: habit.notify
-                                      ? AppColors.green
-                                      : AppColors.muted,
-                                ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                crossAxisAlignment: CrossAxisAlignment.center,
+                                children: [
+                                  SizedBox(
+                                    width: 26,
+                                    height: 26,
+                                    child: Center(
+                                      child: Tooltip(
+                                        message: habit.notify
+                                            ? 'Notifications enabled'
+                                            : 'Notifications disabled',
+                                        child: Icon(
+                                          habit.notify
+                                              ? Icons
+                                                    .notifications_active_rounded
+                                              : Icons.notifications_off_rounded,
+                                          size: 17,
+                                          color: habit.notify
+                                              ? AppColors.green
+                                              : AppColors.muted,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                  if (habit.link != null) ...[
+                                    const SizedBox(width: 4),
+                                    SizedBox(
+                                      width: 26,
+                                      height: 26,
+                                      child: IconButton(
+                                        tooltip: 'Open link',
+                                        padding: EdgeInsets.zero,
+                                        constraints:
+                                            const BoxConstraints.tightFor(
+                                              width: 26,
+                                              height: 26,
+                                            ),
+                                        visualDensity: VisualDensity.compact,
+                                        onPressed: _openLink,
+                                        icon: Icon(
+                                          Icons.open_in_new_rounded,
+                                          size: 16,
+                                          color: themeColor,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ],
                               ),
                             ),
                           ],

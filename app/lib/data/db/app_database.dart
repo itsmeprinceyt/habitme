@@ -40,6 +40,7 @@ class AppDatabase {
         ${HabitColumns.id} TEXT PRIMARY KEY,
         ${HabitColumns.name} TEXT NOT NULL,
         ${HabitColumns.description} TEXT,
+        ${HabitColumns.link} TEXT,
         ${HabitColumns.labelId} TEXT,
         ${HabitColumns.isRecurring} INTEGER NOT NULL DEFAULT 0,
         ${HabitColumns.recurUnit} TEXT,
@@ -121,6 +122,15 @@ class AppDatabase {
         await db.execute('''
           ALTER TABLE ${AppConstants.tableHabits}
           ADD COLUMN ${HabitColumns.recurCount} INTEGER
+        ''');
+      } catch (_) {}
+    }
+    if (oldVersion < 5) {
+      // Existing habits simply have no link.
+      try {
+        await db.execute('''
+          ALTER TABLE ${AppConstants.tableHabits}
+          ADD COLUMN ${HabitColumns.link} TEXT
         ''');
       } catch (_) {}
     }

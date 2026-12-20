@@ -40,6 +40,7 @@ class _HabitFormSheetState extends ConsumerState<HabitFormSheet> {
   final _formKey = GlobalKey<FormState>();
   late final TextEditingController _nameController;
   late final TextEditingController _descriptionController;
+  late final TextEditingController _linkController;
   String? _selectedLabelId;
   late bool _isRecurring;
   late bool _notify;
@@ -61,6 +62,7 @@ class _HabitFormSheetState extends ConsumerState<HabitFormSheet> {
     _descriptionController = TextEditingController(
       text: habit?.description ?? '',
     );
+    _linkController = TextEditingController(text: habit?.link ?? '');
     _selectedLabelId = habit?.labelId;
     _isRecurring = habit?.isRecurring ?? true;
     _notify = habit?.notify ?? true;
@@ -77,6 +79,7 @@ class _HabitFormSheetState extends ConsumerState<HabitFormSheet> {
   void dispose() {
     _nameController.dispose();
     _descriptionController.dispose();
+    _linkController.dispose();
     super.dispose();
   }
 
@@ -252,6 +255,7 @@ class _HabitFormSheetState extends ConsumerState<HabitFormSheet> {
 
     final name = _nameController.text.trim();
     final description = _descriptionController.text.trim();
+    final link = Habit.normalizeLink(_linkController.text);
     final now = DateTime.now();
     final oneTimeAt = _minuteOf(_oneTimeAt);
     final recurringAt = _minuteOf(_recurringAt);
@@ -289,6 +293,7 @@ class _HabitFormSheetState extends ConsumerState<HabitFormSheet> {
         final habit = Habit.create(
           name: name,
           description: description,
+          link: link,
           labelId: _selectedLabelId,
           recurrence: recurrence,
           notify: _notify,
@@ -338,6 +343,7 @@ class _HabitFormSheetState extends ConsumerState<HabitFormSheet> {
         final updated = existing.copyWith(
           name: name,
           description: () => description.isEmpty ? null : description,
+          link: () => link,
           labelId: () => _selectedLabelId,
           recurrence: () => recurrence,
           notify: _notify,
@@ -609,6 +615,75 @@ class _HabitFormSheetState extends ConsumerState<HabitFormSheet> {
                               ),
                             ),
                           ),
+                        ),
+                        const SizedBox(height: 14),
+
+                        // Optional link shown on the expanded habit tile
+                        const Text(
+                          'LINK (OPTIONAL)',
+                          style: TextStyle(
+                            color: AppColors.muted,
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: 1.1,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        TextFormField(
+                          controller: _linkController,
+                          keyboardType: TextInputType.url,
+                          autocorrect: false,
+                          maxLength: 500,
+                          style: const TextStyle(
+                            color: AppColors.white,
+                            fontSize: 14,
+                          ),
+                          decoration: InputDecoration(
+                            hintText: 'https://example.com',
+                            hintStyle: const TextStyle(
+                              color: AppColors.muted,
+                              fontSize: 13,
+                            ),
+                            prefixIcon: const Icon(
+                              Icons.link_rounded,
+                              color: AppColors.muted,
+                              size: 19,
+                            ),
+                            prefixIconConstraints: const BoxConstraints(
+                              minWidth: 40,
+                              minHeight: 40,
+                            ),
+                            filled: true,
+                            fillColor: AppColors.card,
+                            contentPadding: const EdgeInsets.symmetric(
+                              horizontal: 14,
+                              vertical: 12,
+                            ),
+                            border: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(12),
+                              borderSide: BorderSide.none,
+                            ),
+                            enabledBorder: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(12),
+                              borderSide: BorderSide.none,
+                            ),
+                            focusedBorder: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(12),
+                              borderSide: const BorderSide(
+                                color: AppColors.accentDeep,
+                                width: 1.4,
+                              ),
+                            ),
+                          ),
+                          validator: (value) {
+                            if (value == null || value.trim().isEmpty) {
+                              return null;
+                            }
+                            if (Habit.normalizeLink(value) == null) {
+                              return 'Enter a valid link';
+                            }
+                            return null;
+                          },
                         ),
                         const SizedBox(height: 14),
 
