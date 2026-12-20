@@ -48,7 +48,13 @@ final habitControllerProvider =
 
 final activeHabitsProvider = Provider<List<Habit>>((ref) {
   final habits = ref.watch(habitControllerProvider).value ?? const <Habit>[];
-  return habits.where((h) => !h.isDone).toList();
+  return habits.where((h) => !h.isDone && h.isRecurring).toList();
+});
+
+/// Unfinished one-time habits, shown in their own "One Time" section.
+final oneTimeHabitsProvider = Provider<List<Habit>>((ref) {
+  final habits = ref.watch(habitControllerProvider).value ?? const <Habit>[];
+  return habits.where((h) => !h.isDone && h.isOneTime).toList();
 });
 
 final completedHabitsProvider = Provider<List<Habit>>((ref) {

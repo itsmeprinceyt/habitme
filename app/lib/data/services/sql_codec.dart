@@ -41,6 +41,8 @@ abstract final class SqlCodec {
       _Column(HabitColumns.name, isText: true, required: true),
       // Optional so backups written before notes existed still import as null.
       _Column(HabitColumns.description, isText: true),
+      // Optional so backups written before links existed still import as null.
+      _Column(HabitColumns.link, isText: true),
       _Column(HabitColumns.labelId, isText: true),
       _Column(HabitColumns.isRecurring, required: true),
       _Column(HabitColumns.recurUnit, isText: true),

@@ -21,15 +21,27 @@ class HabitListView extends ConsumerStatefulWidget {
 
 class _HabitListViewState extends ConsumerState<HabitListView> {
   late bool _isActiveExpanded;
+  late bool _isOneTimeExpanded;
   late bool _isCompletedExpanded;
 
   /// Per label group, bumped when that group is collapsed so every expanded
   /// habit tile inside it closes too.
   final Map<String, int> _collapseTicks = {};
 
+  /// Per section, bumped when the whole section is collapsed so every expanded
+  /// habit tile inside it closes too.
+  final Map<String, int> _sectionCollapseTicks = {};
+
   void _collapseGroup(String groupKey) {
     setState(() {
       _collapseTicks[groupKey] = (_collapseTicks[groupKey] ?? 0) + 1;
+    });
+  }
+
+  void _collapseSection(String sectionKey) {
+    setState(() {
+      _sectionCollapseTicks[sectionKey] =
+          (_sectionCollapseTicks[sectionKey] ?? 0) + 1;
     });
   }
 
@@ -40,6 +52,10 @@ class _HabitListViewState extends ConsumerState<HabitListView> {
       'section_active',
       defaultValue: true,
     );
+    _isOneTimeExpanded = ExpansionPreferences.instance.getBool(
+      'section_one_time',
+      defaultValue: true,
+    );
     _isCompletedExpanded = ExpansionPreferences.instance.getBool(
       'section_completed',
       defaultValue: true,
@@ -47,13 +63,28 @@ class _HabitListViewState extends ConsumerState<HabitListView> {
   }
 
   void _toggleActive() {
+    final collapsing = _isActiveExpanded;
     setState(() {
       _isActiveExpanded = !_isActiveExpanded;
     });
     ExpansionPreferences.instance.setBool('section_active', _isActiveExpanded);
+    if (collapsing) _collapseSection('active');
+  }
+
+  void _toggleOneTime() {
+    final collapsing = _isOneTimeExpanded;
+    setState(() {
+      _isOneTimeExpanded = !_isOneTimeExpanded;
+    });
+    ExpansionPreferences.instance.setBool(
+      'section_one_time',
+      _isOneTimeExpanded,
+    );
+    if (collapsing) _collapseSection('one_time');
   }
 
   void _toggleCompleted() {
+    final collapsing = _isCompletedExpanded;
     setState(() {
       _isCompletedExpanded = !_isCompletedExpanded;
     });
@@ -61,6 +92,7 @@ class _HabitListViewState extends ConsumerState<HabitListView> {
       'section_completed',
       _isCompletedExpanded,
     );
+    if (collapsing) _collapseSection('completed');
   }
 
   Widget _tile(
@@ -69,6 +101,7 @@ class _HabitListViewState extends ConsumerState<HabitListView> {
     Habit habit,
     Map<String, HabitLabel> labelMap,
     String groupKey,
+    String sectionKey,
   ) {
     final controller = ref.read(habitControllerProvider.notifier);
     final label = habit.labelId != null ? labelMap[habit.labelId] : null;
@@ -81,7 +114,9 @@ class _HabitListViewState extends ConsumerState<HabitListView> {
         label: label,
         onToggle: () => controller.toggle(habit.id),
         onEdit: () => HabitFormSheet.show(context, habit: habit),
-        collapseSignal: _collapseTicks[groupKey] ?? 0,
+        collapseSignal:
+            (_collapseTicks[groupKey] ?? 0) +
+            (_sectionCollapseTicks[sectionKey] ?? 0),
         onDelete: () {
           final messenger = ScaffoldMessenger.of(context);
           controller.delete(habit.id);
@@ -139,6 +174,7 @@ class _HabitListViewState extends ConsumerState<HabitListView> {
               h,
               labelMap,
               '${sectionKey}_label_${label.id}',
+              sectionKey,
             ),
             onCollapse: () =>
                 _collapseGroup('${sectionKey}_label_${label.id}'),
@@ -157,6 +193,7 @@ class _HabitListViewState extends ConsumerState<HabitListView> {
               h,
               labelMap,
               '${sectionKey}_label_unassigned',
+              sectionKey,
             ),
             onCollapse: () =>
                 _collapseGroup('${sectionKey}_label_unassigned'),
@@ -170,6 +207,7 @@ class _HabitListViewState extends ConsumerState<HabitListView> {
   Widget build(BuildContext context) {
     final async = ref.watch(habitControllerProvider);
     final active = ref.watch(activeHabitsProvider);
+    final oneTime = ref.watch(oneTimeHabitsProvider);
     final completed = ref.watch(completedHabitsProvider);
     final labelsAsync = ref.watch(labelControllerProvider);
     final labels = labelsAsync.value ?? const <HabitLabel>[];
@@ -229,9 +267,9 @@ class _HabitListViewState extends ConsumerState<HabitListView> {
             AppConstants.fabClearance,
           ),
           children: [
-            // Active Section
+            // Recurring Section
             SectionHeader(
-              title: 'Active',
+              title: 'Recurring',
               count: active.length,
               accent: AppColors.accent,
               isExpanded: _isActiveExpanded,
@@ -252,6 +290,35 @@ class _HabitListViewState extends ConsumerState<HabitListView> {
                     ),
               secondChild: const SizedBox(width: double.infinity),
               crossFadeState: _isActiveExpanded
+                  ? CrossFadeState.showFirst
+                  : CrossFadeState.showSecond,
+              duration: const Duration(milliseconds: 240),
+            ),
+            const SizedBox(height: 14),
+
+            // One Time Section
+            SectionHeader(
+              title: 'One Time',
+              count: oneTime.length,
+              accent: AppColors.accent,
+              isExpanded: _isOneTimeExpanded,
+              onToggleExpand: _toggleOneTime,
+            ),
+            AnimatedCrossFade(
+              firstChild: oneTime.isEmpty
+                  ? const _EmptyHint(
+                      text: 'One-time habits show up here.',
+                    )
+                  : _buildGroupedSection(
+                      context: context,
+                      ref: ref,
+                      sectionKey: 'one_time',
+                      habits: oneTime,
+                      labelMap: labelMap,
+                      allLabels: labels,
+                    ),
+              secondChild: const SizedBox(width: double.infinity),
+              crossFadeState: _isOneTimeExpanded
                   ? CrossFadeState.showFirst
                   : CrossFadeState.showSecond,
               duration: const Duration(milliseconds: 240),

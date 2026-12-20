@@ -6,6 +6,7 @@ import 'package:habit_me/core/theme/app_colors.dart';
 import 'package:habit_me/core/ui/drawer/app_drawer.dart';
 import 'package:habit_me/core/ui/home/calendar_view.dart';
 import 'package:habit_me/core/ui/home/habit_list_view.dart';
+import 'package:habit_me/core/ui/home/today_tasks_page.dart';
 import 'package:habit_me/core/ui/habit_form/habit_form_sheet.dart';
 
 class HomePage extends ConsumerWidget {
@@ -20,6 +21,13 @@ class HomePage extends ConsumerWidget {
       appBar: AppBar(
         title: const Text(AppConstants.appName),
         actions: [
+          IconButton(
+            tooltip: "Today's tasks",
+            icon: const Icon(Icons.checklist_rounded),
+            onPressed: () => Navigator.of(
+              context,
+            ).push(MaterialPageRoute(builder: (_) => const TodayTasksPage())),
+          ),
           IconButton(
             tooltip: isCalendar ? 'Show list' : 'Show calendar',
             icon: AnimatedSwitcher(
