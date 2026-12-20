@@ -68,6 +68,18 @@ class HabitController extends AsyncNotifier<List<Habit>> {
     await _syncNotifications();
   }
 
+  /// Marks today's occurrence done without flipping an already-done habit
+  /// back to undone, used by the Today's Tasks list.
+  Future<void> markDoneForToday(String id) async {
+    final habit = _find(id);
+    if (habit == null) return;
+
+    final updated = await _repo.toggleDone(habit, true);
+    _replace(updated);
+
+    await _syncNotifications();
+  }
+
   /// Marks a habit done from a notification action. Unlike [toggle], this is
   /// idempotent: an already-done habit is left untouched.
   Future<void> markDoneFromNotification(String id) async {

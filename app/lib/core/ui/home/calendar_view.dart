@@ -5,7 +5,6 @@ import 'package:table_calendar/table_calendar.dart';
 import 'package:habit_me/core/constants/app_constants.dart';
 import 'package:habit_me/core/logic/providers.dart';
 import 'package:habit_me/core/theme/app_colors.dart';
-import 'package:habit_me/core/ui/habit_form/habit_form_sheet.dart';
 import 'package:habit_me/core/utils/calendar_heat.dart';
 import 'package:habit_me/core/utils/date_utils.dart';
 import 'package:habit_me/data/models/completion.dart';
@@ -193,7 +192,6 @@ class _CalendarViewState extends ConsumerState<CalendarView> {
     }
 
     final now = DateTime.now();
-    final isTodaySelected = AppDateUtils.isSameDay(_selectedDay, now);
     final isFutureSelected = DateTime(
       _selectedDay.year,
       _selectedDay.month,
@@ -426,7 +424,6 @@ class _CalendarViewState extends ConsumerState<CalendarView> {
                           ? labelMap[habit.labelId]
                           : null,
                       completedOnDay: selectedCompletedIds.contains(habit.id),
-                      allowToggle: isTodaySelected,
                     ),
                   const SizedBox(height: 10),
                 ],
@@ -443,7 +440,6 @@ class _CalendarViewState extends ConsumerState<CalendarView> {
                           ? labelMap[habit.labelId]
                           : null,
                       completedOnDay: selectedCompletedIds.contains(habit.id),
-                      allowToggle: isTodaySelected,
                     ),
                 ],
               ],
@@ -633,7 +629,6 @@ class _DayHabitItem extends ConsumerWidget {
     required this.habit,
     this.label,
     required this.completedOnDay,
-    required this.allowToggle,
   });
 
   final Habit habit;
@@ -641,9 +636,6 @@ class _DayHabitItem extends ConsumerWidget {
 
   /// Completed on the selected day, not just "done right now".
   final bool completedOnDay;
-
-  /// Only today may be toggled; history stays read-only.
-  final bool allowToggle;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -660,99 +652,76 @@ class _DayHabitItem extends ConsumerWidget {
           borderRadius: BorderRadius.circular(12),
           boxShadow: AppColors.raisedShadowSmall,
         ),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(12),
-          onTap: () => HabitFormSheet.show(context, habit: habit),
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(12, 10, 8, 10),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                Container(
-                  width: 34,
-                  height: 34,
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                      colors: [
-                        themeColor.withValues(alpha: 0.32),
-                        themeColor.withValues(alpha: 0.10),
-                      ],
-                    ),
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: Icon(
-                    habit.isRecurring
-                        ? Icons.repeat_rounded
-                        : Icons.flag_outlined,
-                    size: 17,
-                    color: themeColor,
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        habit.name,
-                        style: TextStyle(
-                          color: done ? AppColors.muted : AppColors.white,
-                          fontSize: 14,
-                          fontWeight: FontWeight.w600,
-                          height: 1.3,
-                          decoration: (done && habit.isOneTime)
-                              ? TextDecoration.lineThrough
-                              : null,
-                          decorationColor: AppColors.muted,
-                        ),
-                      ),
-                      const SizedBox(height: 3),
-                      Text(
-                        habit.isRecurring
-                            ? habit.recurrence!.label
-                            : (habit.oneTimeAt != null
-                                  ? AppDateUtils.formatTime(habit.oneTimeAt!)
-                                  : 'One-time habit'),
-                        style: const TextStyle(
-                          color: AppColors.white,
-                          fontSize: 12,
-                        ),
-                      ),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(12, 10, 8, 10),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              Container(
+                width: 34,
+                height: 34,
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [
+                      themeColor.withValues(alpha: 0.32),
+                      themeColor.withValues(alpha: 0.10),
                     ],
                   ),
+                  borderRadius: BorderRadius.circular(10),
                 ),
-                if (allowToggle)
-                  IconButton(
-                    tooltip: 'Toggle status',
-                    visualDensity: VisualDensity.compact,
-                    onPressed: () {
-                      ref
-                          .read(habitControllerProvider.notifier)
-                          .toggle(habit.id);
-                    },
-                    icon: Icon(
-                      done
-                          ? Icons.check_circle_rounded
-                          : Icons.radio_button_unchecked_rounded,
-                      color: done ? AppColors.green : AppColors.muted,
-                      size: 22,
+                child: Icon(
+                  habit.isRecurring
+                      ? Icons.repeat_rounded
+                      : Icons.flag_outlined,
+                  size: 17,
+                  color: themeColor,
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      habit.name,
+                      style: TextStyle(
+                        color: done ? AppColors.muted : AppColors.white,
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                        height: 1.3,
+                        decoration: (done && habit.isOneTime)
+                            ? TextDecoration.lineThrough
+                            : null,
+                        decorationColor: AppColors.muted,
+                      ),
                     ),
-                  )
-                else
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 8),
-                    child: Icon(
-                      done
-                          ? Icons.check_circle_rounded
-                          : Icons.radio_button_unchecked_rounded,
-                      color: done ? AppColors.green : AppColors.muted,
-                      size: 22,
+                    const SizedBox(height: 3),
+                    Text(
+                      habit.isRecurring
+                          ? habit.recurrence!.label
+                          : (habit.oneTimeAt != null
+                                ? AppDateUtils.formatTime(habit.oneTimeAt!)
+                                : 'One-time habit'),
+                      style: const TextStyle(
+                        color: AppColors.white,
+                        fontSize: 12,
+                      ),
                     ),
+                  ],
+                ),
+              ),
+              if (done)
+                const Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 8),
+                  child: Icon(
+                    Icons.check_circle_rounded,
+                    color: AppColors.green,
+                    size: 22,
                   ),
-              ],
-            ),
+                ),
+            ],
           ),
         ),
       ),
