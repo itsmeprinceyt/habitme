@@ -4,7 +4,7 @@ import 'package:habit_me/core/constants/app_constants.dart';
 import 'package:habit_me/core/logic/providers.dart';
 import 'package:habit_me/core/theme/app_colors.dart';
 import 'package:habit_me/core/ui/drawer/guide_page.dart';
-import 'package:habit_me/core/ui/drawer/manage_labels_sheet.dart';
+import 'package:habit_me/core/ui/drawer/manage_labels_page.dart';
 import 'package:habit_me/core/ui/home/log_viewer_page.dart';
 import 'package:habit_me/data/services/ads_service.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -107,7 +107,9 @@ class AppDrawer extends ConsumerWidget {
 
     void openManageLabels() {
       navigator.pop();
-      ManageLabelsSheet.show(context);
+      navigator.push(
+        MaterialPageRoute(builder: (_) => const ManageLabelsPage()),
+      );
     }
 
     return Drawer(

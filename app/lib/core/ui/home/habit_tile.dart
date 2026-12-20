@@ -75,24 +75,31 @@ class _HabitTileState extends State<HabitTile> {
     return minuteOf(habit.oneTimeAt);
   }
 
-  String get _summarySubtitle {
+  /// Collapsed-tile schedule info, one entry per line so the recurrence rule
+  /// and the next occurrence never share a single line.
+  List<String> get _summaryLines {
     final recurrence = habit.recurrence;
     if (recurrence == null) {
       if (habit.isDone) {
-        return habit.completedAt != null
-            ? 'Completed ${AppDateUtils.formatRelativeDateTime(habit.completedAt!)}'
-            : 'Completed';
+        return [
+          habit.completedAt != null
+              ? 'Completed ${AppDateUtils.formatRelativeDateTime(habit.completedAt!)}'
+              : 'Completed',
+        ];
       }
       if (habit.oneTimeAt != null) {
-        return 'Scheduled: ${AppDateUtils.formatRelativeDateTime(habit.oneTimeAt!)}';
+        return [
+          'Scheduled: ${AppDateUtils.formatRelativeDateTime(habit.oneTimeAt!)}',
+        ];
       }
-      return 'One-time habit';
+      return const ['One-time habit'];
     }
 
-    if (habit.isDone && habit.nextDueAt != null) {
-      return '${recurrence.label} · Next: ${AppDateUtils.formatRelativeDateTime(habit.nextDueAt!)}';
-    }
-    return recurrence.label;
+    return [
+      recurrence.label,
+      if (habit.nextDueAt != null)
+        'Next: ${AppDateUtils.formatRelativeDateTime(habit.nextDueAt!)}',
+    ];
   }
 
   Widget _limitPill({
@@ -109,9 +116,7 @@ class _HabitTileState extends State<HabitTile> {
     return Tooltip(
       message: remaining == null
           ? 'Repeats forever'
-          : finished
-          ? 'All ${recurrence.count} occurrences finished'
-          : '$remaining of ${recurrence.count} occurrences left',
+          : '${recurrence.count! - remaining}/${recurrence.count} Completed',
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
         decoration: BoxDecoration(
@@ -151,9 +156,7 @@ class _HabitTileState extends State<HabitTile> {
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: AppColors.card,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         title: const Text('Delete habit?'),
         content: Text(
           habit.name,
@@ -306,13 +309,19 @@ class _HabitTileState extends State<HabitTile> {
                           Row(
                             children: [
                               Expanded(
-                                child: Text(
-                                  _summarySubtitle,
-                                  style: const TextStyle(
-                                    color: AppColors.white,
-                                    fontSize: 12.5,
-                                    height: 1.25,
-                                  ),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    for (final line in _summaryLines)
+                                      Text(
+                                        line,
+                                        style: const TextStyle(
+                                          color: AppColors.white,
+                                          fontSize: 12.5,
+                                          height: 1.25,
+                                        ),
+                                      ),
+                                  ],
                                 ),
                               ),
                               if (recurrence != null) ...[
@@ -325,46 +334,6 @@ class _HabitTileState extends State<HabitTile> {
                               ],
                             ],
                           ),
-                          if (label != null) ...[
-                            const SizedBox(height: 5),
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 7,
-                                vertical: 2,
-                              ),
-                              decoration: BoxDecoration(
-                                color:
-                                    (label.color != null
-                                            ? Color(label.color!)
-                                            : AppColors.muted)
-                                        .withValues(alpha: 0.14),
-                                borderRadius: BorderRadius.circular(6),
-                              ),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Icon(
-                                    Icons.label_outline_rounded,
-                                    size: 11,
-                                    color: label.color != null
-                                        ? Color(label.color!)
-                                        : AppColors.muted,
-                                  ),
-                                  const SizedBox(width: 4),
-                                  Text(
-                                    label.name,
-                                    style: TextStyle(
-                                      color: label.color != null
-                                          ? Color(label.color!)
-                                          : AppColors.white,
-                                      fontSize: 11,
-                                      fontWeight: FontWeight.w600,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ],
                         ],
                       ),
                     ),
@@ -407,288 +376,257 @@ class _HabitTileState extends State<HabitTile> {
                                 )
                               : AppColors.surfaceGradient,
                         ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
+                        child: Stack(
                           children: [
-                            if (label != null) ...[
-                              Row(
+                            Padding(
+                              padding: const EdgeInsets.only(right: 22),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  Icon(
-                                    Icons.label_rounded,
-                                    size: 15,
-                                    color: label.color != null
-                                        ? Color(label.color!)
-                                        : AppColors.muted,
-                                  ),
-                                  const SizedBox(width: 6),
-                                  const Text(
-                                    'Label:',
-                                    style: TextStyle(
-                                      color: AppColors.muted,
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.w600,
+                                  if (note != null && note.isNotEmpty) ...[
+                                    Row(
+                                      children: [
+                                        Icon(
+                                          Icons.notes_rounded,
+                                          size: 15,
+                                          color: themeColor,
+                                        ),
+                                        const SizedBox(width: 6),
+                                        const Text(
+                                          'Note:',
+                                          style: TextStyle(
+                                            color: AppColors.muted,
+                                            fontSize: 12,
+                                            fontWeight: FontWeight.w600,
+                                          ),
+                                        ),
+                                      ],
                                     ),
-                                  ),
-                                  const SizedBox(width: 6),
-                                  Expanded(
-                                    child: Text(
-                                      label.name,
-                                      style: TextStyle(
-                                        color: label.color != null
-                                            ? Color(label.color!)
-                                            : AppColors.white,
+                                    const SizedBox(height: 6),
+                                    SelectableText(
+                                      note,
+                                      style: const TextStyle(
+                                        color: AppColors.white,
                                         fontSize: 12.5,
-                                        fontWeight: FontWeight.w700,
+                                        height: 1.4,
                                       ),
                                     ),
-                                  ),
-                                ],
-                              ),
-                              const SizedBox(height: 8),
-                            ],
-                            if (note != null && note.isNotEmpty) ...[
-                              Row(
-                                children: [
-                                  Icon(
-                                    Icons.notes_rounded,
-                                    size: 15,
-                                    color: themeColor,
-                                  ),
-                                  const SizedBox(width: 6),
-                                  const Text(
-                                    'Note:',
-                                    style: TextStyle(
-                                      color: AppColors.muted,
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.w600,
+                                    const SizedBox(height: 8),
+                                  ],
+                                  if (nextTarget != null) ...[
+                                    Row(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.center,
+                                      children: [
+                                        Icon(
+                                          Icons.schedule_rounded,
+                                          size: 15,
+                                          color: themeColor,
+                                        ),
+                                        const SizedBox(width: 6),
+                                        Text(
+                                          habit.isRecurring
+                                              ? (done
+                                                    ? 'Next occurrence:'
+                                                    : 'Due date:')
+                                              : 'Scheduled date:',
+                                          style: const TextStyle(
+                                            color: AppColors.muted,
+                                            fontSize: 12,
+                                            fontWeight: FontWeight.w600,
+                                          ),
+                                        ),
+                                        const SizedBox(width: 6),
+                                        Expanded(
+                                          child: Text(
+                                            AppDateUtils.formatDateTime(
+                                              nextTarget,
+                                            ),
+                                            style: const TextStyle(
+                                              color: AppColors.white,
+                                              fontSize: 12.5,
+                                              fontWeight: FontWeight.w600,
+                                            ),
+                                          ),
+                                        ),
+                                      ],
                                     ),
-                                  ),
+                                    const SizedBox(height: 8),
+                                    Wrap(
+                                      crossAxisAlignment:
+                                          WrapCrossAlignment.center,
+                                      spacing: 6,
+                                      runSpacing: 4,
+                                      children: [
+                                        Row(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            Icon(
+                                              Icons.timer_outlined,
+                                              size: 15,
+                                              color: themeColor,
+                                            ),
+                                            const SizedBox(width: 6),
+                                            const Text(
+                                              'Countdown:',
+                                              style: TextStyle(
+                                                color: AppColors.muted,
+                                                fontSize: 12,
+                                                fontWeight: FontWeight.w600,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                        CountdownText(
+                                          targetDate: nextTarget,
+                                          textStyle: const TextStyle(
+                                            fontSize: 12.5,
+                                            fontWeight: FontWeight.w700,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ] else if (done &&
+                                      habit.completedAt != null) ...[
+                                    Row(
+                                      children: [
+                                        const Icon(
+                                          Icons.check_circle_outline_rounded,
+                                          size: 15,
+                                          color: AppColors.green,
+                                        ),
+                                        const SizedBox(width: 6),
+                                        const Text(
+                                          'Completed at:',
+                                          style: TextStyle(
+                                            color: AppColors.muted,
+                                            fontSize: 12,
+                                            fontWeight: FontWeight.w600,
+                                          ),
+                                        ),
+                                        const SizedBox(width: 6),
+                                        Expanded(
+                                          child: Text(
+                                            AppDateUtils.formatDateTime(
+                                              habit.completedAt!,
+                                            ),
+                                            style: const TextStyle(
+                                              color: AppColors.white,
+                                              fontSize: 12.5,
+                                              fontWeight: FontWeight.w600,
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ] else if (!habit.isRecurring) ...[
+                                    const Row(
+                                      children: [
+                                        Icon(
+                                          Icons.info_outline_rounded,
+                                          size: 15,
+                                          color: AppColors.muted,
+                                        ),
+                                        SizedBox(width: 6),
+                                        Expanded(
+                                          child: Text(
+                                            'No specific target time set',
+                                            style: TextStyle(
+                                              color: AppColors.muted,
+                                              fontSize: 12,
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ],
+                                  if (recurrence != null) ...[
+                                    const SizedBox(height: 8),
+                                    Row(
+                                      children: [
+                                        Icon(
+                                          Icons.repeat_rounded,
+                                          size: 15,
+                                          color: themeColor,
+                                        ),
+                                        const SizedBox(width: 6),
+                                        const Text(
+                                          'Repeats:',
+                                          style: TextStyle(
+                                            color: AppColors.muted,
+                                            fontSize: 12,
+                                            fontWeight: FontWeight.w600,
+                                          ),
+                                        ),
+                                        const SizedBox(width: 6),
+                                        Expanded(
+                                          child: Text(
+                                            recurrence.label,
+                                            style: const TextStyle(
+                                              color: AppColors.white,
+                                              fontSize: 12.5,
+                                              fontWeight: FontWeight.w600,
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                    const SizedBox(height: 6),
+                                    Row(
+                                      children: [
+                                        Icon(
+                                          remaining == null
+                                              ? Icons.all_inclusive_rounded
+                                              : Icons.event_repeat_rounded,
+                                          size: 15,
+                                          color: themeColor,
+                                        ),
+                                        const SizedBox(width: 6),
+                                        const Text(
+                                          'Progress:',
+                                          style: TextStyle(
+                                            color: AppColors.muted,
+                                            fontSize: 12,
+                                            fontWeight: FontWeight.w600,
+                                          ),
+                                        ),
+                                        const SizedBox(width: 6),
+                                        Expanded(
+                                          child: Text(
+                                            remaining == null
+                                                ? 'Unlimited'
+                                                : '${recurrence.count! - remaining}/${recurrence.count} Completed',
+                                            style: const TextStyle(
+                                              color: AppColors.white,
+                                              fontSize: 12.5,
+                                              fontWeight: FontWeight.w600,
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ],
                                 ],
                               ),
-                              const SizedBox(height: 6),
-                              SelectableText(
-                                note,
-                                style: const TextStyle(
-                                  color: AppColors.white,
-                                  fontSize: 12.5,
-                                  height: 1.4,
+                            ),
+                            Positioned(
+                              top: 0,
+                              right: 0,
+                              child: Tooltip(
+                                message: habit.notify
+                                    ? 'Notifications enabled'
+                                    : 'Notifications disabled',
+                                child: Icon(
+                                  habit.notify
+                                      ? Icons.notifications_active_rounded
+                                      : Icons.notifications_off_outlined,
+                                  size: 17,
+                                  color: habit.notify
+                                      ? AppColors.green
+                                      : AppColors.muted,
                                 ),
                               ),
-                              const SizedBox(height: 8),
-                            ],
-                            if (nextTarget != null) ...[
-                              Row(
-                                crossAxisAlignment: CrossAxisAlignment.center,
-                                children: [
-                                  Icon(
-                                    Icons.schedule_rounded,
-                                    size: 15,
-                                    color: themeColor,
-                                  ),
-                                  const SizedBox(width: 6),
-                                  Text(
-                                    habit.isRecurring
-                                        ? (done
-                                              ? 'Next occurrence:'
-                                              : 'Due date:')
-                                        : 'Scheduled date:',
-                                    style: const TextStyle(
-                                      color: AppColors.muted,
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.w600,
-                                    ),
-                                  ),
-                                  const SizedBox(width: 6),
-                                  Expanded(
-                                    child: Text(
-                                      AppDateUtils.formatDateTime(nextTarget),
-                                      style: const TextStyle(
-                                        color: AppColors.white,
-                                        fontSize: 12.5,
-                                        fontWeight: FontWeight.w600,
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                              const SizedBox(height: 8),
-                              Wrap(
-                                crossAxisAlignment: WrapCrossAlignment.center,
-                                spacing: 6,
-                                runSpacing: 4,
-                                children: [
-                                  Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      Icon(
-                                        Icons.timer_outlined,
-                                        size: 15,
-                                        color: themeColor,
-                                      ),
-                                      const SizedBox(width: 6),
-                                      const Text(
-                                        'Countdown:',
-                                        style: TextStyle(
-                                          color: AppColors.muted,
-                                          fontSize: 12,
-                                          fontWeight: FontWeight.w600,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                  CountdownText(
-                                    targetDate: nextTarget,
-                                    textStyle: const TextStyle(
-                                      fontSize: 12.5,
-                                      fontWeight: FontWeight.w700,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ] else if (done && habit.completedAt != null) ...[
-                              Row(
-                                children: [
-                                  const Icon(
-                                    Icons.check_circle_outline_rounded,
-                                    size: 15,
-                                    color: AppColors.green,
-                                  ),
-                                  const SizedBox(width: 6),
-                                  const Text(
-                                    'Completed at:',
-                                    style: TextStyle(
-                                      color: AppColors.muted,
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.w600,
-                                    ),
-                                  ),
-                                  const SizedBox(width: 6),
-                                  Expanded(
-                                    child: Text(
-                                      AppDateUtils.formatDateTime(
-                                        habit.completedAt!,
-                                      ),
-                                      style: const TextStyle(
-                                        color: AppColors.white,
-                                        fontSize: 12.5,
-                                        fontWeight: FontWeight.w600,
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ] else if (!habit.isRecurring) ...[
-                              const Row(
-                                children: [
-                                  Icon(
-                                    Icons.info_outline_rounded,
-                                    size: 15,
-                                    color: AppColors.muted,
-                                  ),
-                                  SizedBox(width: 6),
-                                  Expanded(
-                                    child: Text(
-                                      'No specific target time set',
-                                      style: TextStyle(
-                                        color: AppColors.muted,
-                                        fontSize: 12,
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ],
-                            if (recurrence != null) ...[
-                              const SizedBox(height: 8),
-                              Row(
-                                children: [
-                                  Icon(
-                                    Icons.repeat_rounded,
-                                    size: 15,
-                                    color: themeColor,
-                                  ),
-                                  const SizedBox(width: 6),
-                                  const Text(
-                                    'Repeats:',
-                                    style: TextStyle(
-                                      color: AppColors.muted,
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.w600,
-                                    ),
-                                  ),
-                                  const SizedBox(width: 6),
-                                  Expanded(
-                                    child: Text(
-                                      recurrence.label,
-                                      style: const TextStyle(
-                                        color: AppColors.white,
-                                        fontSize: 12.5,
-                                        fontWeight: FontWeight.w600,
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                              const SizedBox(height: 6),
-                              Row(
-                                children: [
-                                  Icon(
-                                    remaining == null
-                                        ? Icons.all_inclusive_rounded
-                                        : Icons.event_repeat_rounded,
-                                    size: 15,
-                                    color: themeColor,
-                                  ),
-                                  const SizedBox(width: 6),
-                                  const Text(
-                                    'Remaining:',
-                                    style: TextStyle(
-                                      color: AppColors.muted,
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.w600,
-                                    ),
-                                  ),
-                                  const SizedBox(width: 6),
-                                  Expanded(
-                                    child: Text(
-                                      remaining == null
-                                          ? 'Unlimited'
-                                          : remaining == 0
-                                          ? 'Series complete · ${recurrence.count} of ${recurrence.count}'
-                                          : '$remaining of ${recurrence.count} occurrences',
-                                      style: const TextStyle(
-                                        color: AppColors.white,
-                                        fontSize: 12.5,
-                                        fontWeight: FontWeight.w600,
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ],
-                            if (habit.notify) ...[
-                              const SizedBox(height: 8),
-                              const Row(
-                                children: [
-                                  Icon(
-                                    Icons.notifications_active_outlined,
-                                    size: 14,
-                                    color: AppColors.green,
-                                  ),
-                                  SizedBox(width: 6),
-                                  Expanded(
-                                    child: Text(
-                                      'Notifications enabled for this habit',
-                                      style: TextStyle(
-                                        color: AppColors.green,
-                                        fontSize: 11.5,
-                                        fontWeight: FontWeight.w500,
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ],
+                            ),
                           ],
                         ),
                       ),

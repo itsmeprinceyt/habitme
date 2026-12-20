@@ -4,6 +4,7 @@ import 'package:habit_me/data/services/notification_service.dart';
 import 'package:intl/intl.dart';
 import 'package:habit_me/core/logic/providers.dart';
 import 'package:habit_me/core/theme/app_colors.dart';
+import 'package:habit_me/core/theme/label_palette.dart';
 import 'package:habit_me/core/ui/habit_form/recurrence_picker.dart';
 import 'package:habit_me/core/ui/widgets/app_switch.dart';
 import 'package:habit_me/data/models/habit.dart';
@@ -158,45 +159,86 @@ class _HabitFormSheetState extends ConsumerState<HabitFormSheet> {
 
   Future<void> _quickCreateLabel() async {
     final nameController = TextEditingController();
-    final createdName = await showDialog<String>(
+    var selectedColor = labelColorPalette.first.toARGB32();
+
+    final result = await showDialog<Object>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: AppColors.surface,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
-        ),
-        title: const Text('Create New Label'),
-        content: TextField(
-          controller: nameController,
-          autofocus: true,
-          decoration: const InputDecoration(
-            hintText: 'e.g. Health, Work, Morning',
-            border: OutlineInputBorder(),
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          backgroundColor: AppColors.surface,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
           ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(),
-            child: const Text(
-              'Cancel',
-              style: TextStyle(color: AppColors.white),
+          title: const Text('Create New Label'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              TextField(
+                controller: nameController,
+                autofocus: true,
+                decoration: const InputDecoration(
+                  hintText: 'e.g. Health, Work, Morning',
+                  border: OutlineInputBorder(),
+                ),
+              ),
+              const SizedBox(height: 14),
+              const Text(
+                'Color',
+                style: TextStyle(color: AppColors.muted, fontSize: 12),
+              ),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 10,
+                runSpacing: 10,
+                children: labelColorPalette.map((c) {
+                  final isSel = selectedColor == c.toARGB32();
+                  return InkWell(
+                    customBorder: const CircleBorder(),
+                    onTap: () =>
+                        setDialogState(() => selectedColor = c.toARGB32()),
+                    child: Container(
+                      width: 26,
+                      height: 26,
+                      decoration: BoxDecoration(
+                        color: c,
+                        shape: BoxShape.circle,
+                        border: isSel
+                            ? Border.all(color: AppColors.white, width: 2)
+                            : null,
+                      ),
+                    ),
+                  );
+                }).toList(),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(),
+              child: const Text(
+                'Cancel',
+                style: TextStyle(color: AppColors.white),
+              ),
             ),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(nameController.text.trim()),
-            child: const Text(
-              'Create',
-              style: TextStyle(color: AppColors.accent),
+            TextButton(
+              onPressed: () =>
+                  Navigator.of(ctx)
+                      .pop((nameController.text.trim(), selectedColor)),
+              child: const Text(
+                'Create',
+                style: TextStyle(color: AppColors.accent),
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
 
-    if (createdName != null && createdName.isNotEmpty) {
+    if (result is (String, int) && result.$1.isNotEmpty) {
       final label = await ref
           .read(labelControllerProvider.notifier)
-          .addLabel(createdName);
+          .addLabel(result.$1, color: result.$2);
       if (mounted) {
         setState(() {
           _selectedLabelId = label.id;
@@ -264,15 +306,35 @@ class _HabitFormSheetState extends ConsumerState<HabitFormSheet> {
         final anchorChanged =
             _isRecurring && !existing.anchorAt.isAtSameMomentAs(recurringAt);
 
-        final resetSchedule = typeChanged || recurrenceChanged || anchorChanged;
+        // First time a repeat limit is added to an unlimited habit: the old
+        // anchor can be far in the past, which would make the new limit look
+        // already used up. Start the counted series from the next upcoming
+        // occurrence instead (unless the user picked a new start time).
+        final countJustSet =
+            existing.isRecurring &&
+            existing.recurrence != null &&
+            existing.recurrence!.count == null &&
+            recurrence?.count != null;
+        final restartSeries = countJustSet && !anchorChanged;
+        final nextOccurrence = restartSeries
+            ? existing.recurrence!.nextAfter(existing.anchorAt, now)
+            : null;
 
-        final anchor = _isRecurring ? recurringAt : existing.anchorAt;
+        final resetSchedule =
+            typeChanged || recurrenceChanged || anchorChanged || restartSeries;
+
+        final anchor = !_isRecurring
+            ? existing.anchorAt
+            : nextOccurrence != null
+            ? _minuteOf(nextOccurrence)
+            : recurringAt;
         final nextDue = recurrence == null
             ? null
             : (resetSchedule || existing.nextDueAt == null
                   ? recurrence.nextAfter(anchor, now)
                   : existing.nextDueAt);
 
+        final resetDone = typeChanged || restartSeries;
         final updated = existing.copyWith(
           name: name,
           description: () => description.isEmpty ? null : description,
@@ -282,8 +344,8 @@ class _HabitFormSheetState extends ConsumerState<HabitFormSheet> {
           oneTimeAt: () => _isRecurring ? null : oneTimeAt,
           anchorAt: anchor,
           nextDueAt: () => nextDue,
-          isDone: typeChanged ? false : existing.isDone,
-          completedAt: () => typeChanged ? null : existing.completedAt,
+          isDone: resetDone ? false : existing.isDone,
+          completedAt: () => resetDone ? null : existing.completedAt,
           updatedAt: now,
         );
         await ref.read(habitControllerProvider.notifier).updateHabit(updated);
@@ -312,9 +374,7 @@ class _HabitFormSheetState extends ConsumerState<HabitFormSheet> {
       context: context,
       builder: (dialogContext) => AlertDialog(
         backgroundColor: AppColors.card,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         title: const Text('Delete habit?'),
         content: Text(
           '"${existing.name}" will be permanently removed.',
@@ -370,9 +430,7 @@ class _HabitFormSheetState extends ConsumerState<HabitFormSheet> {
       ),
       elevation: 24,
       shadowColor: Colors.black,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(20),
-      ),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 480, maxHeight: 680),
         child: ClipRRect(
@@ -728,9 +786,8 @@ class _HabitFormSheetState extends ConsumerState<HabitFormSheet> {
                                         const SizedBox(width: 8),
                                         Expanded(
                                           child: Text(
-                                            DateFormat(
-                                              'EEE, d MMM · hh:mm a',
-                                            ).format(_recurringAt),
+                                            DateFormat('EEE, d MMM · hh:mm a')
+                                                .format(_recurringAt),
                                             style: const TextStyle(
                                               color: AppColors.white,
                                               fontSize: 12.5,
